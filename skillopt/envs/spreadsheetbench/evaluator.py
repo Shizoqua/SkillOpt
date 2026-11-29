@@ -111,6 +111,32 @@ def _cell_level_compare(wb_gt, wb_proc, sheet_name: str, cell_range: str):
     return True, ""
 
 
+def _split_answer_positions(answer_position: str) -> list[str]:
+    """Split a comma-separated answer position, keeping commas inside quoted sheet names.
+
+    A sheet name such as ``'Sales, 2024'`` is quoted in the reference, so the
+    comma in it is part of the name and not a separator.
+    """
+    parts: list[str] = []
+    buf: list[str] = []
+    quote = None
+    for ch in answer_position:
+        if quote:
+            if ch == quote:
+                quote = None
+            buf.append(ch)
+        elif ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+        elif ch == ",":
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
 # ---------- public API ----------
 
 def compare_workbooks(gt_file: str, proc_file: str, answer_position: str) -> tuple[bool, str]:
@@ -125,7 +151,7 @@ def compare_workbooks(gt_file: str, proc_file: str, answer_position: str) -> tup
     try:
         ok_all = True
         msg_first = ""
-        for scr in (answer_position or "").split(","):
+        for scr in _split_answer_positions(answer_position or ""):
             scr = scr.strip()
             if not scr:
                 continue

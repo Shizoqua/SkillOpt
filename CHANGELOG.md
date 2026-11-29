@@ -154,6 +154,11 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- SpreadsheetBench scoring no longer crashes on a sheet name that contains a
+  comma. `compare_workbooks` split `answer_position` on every comma, so the
+  reference `'Sales, 2024'!A1` became `'Sales` and `2024'!A1`, and openpyxl raised
+  an uncaught ValueError. A comma inside a quoted sheet name is now part of the
+  name (thanks @Shizoqua).
 - `scripts/train.py` accepts `--slow_update_gate_with_selection`. The config key
   `optimizer.slow_update_gate_with_selection` exists, but the flag was never
   added, so `--slow_update_gate_with_selection true` failed with an
