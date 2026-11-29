@@ -154,6 +154,11 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- SpreadsheetBench scores two identical text cells that read `nan` as a match.
+  `_transform_value` converted any string that `float()` accepts, and `nan`
+  parses to a float that is not equal to itself, so `nan` against `nan` was
+  scored as different. Non-finite text now stays as text, and finite numbers
+  are compared as before (thanks @Shizoqua).
 - `scripts/train.py` accepts `--slow_update_gate_with_selection`. The config key
   `optimizer.slow_update_gate_with_selection` exists, but the flag was never
   added, so `--slow_update_gate_with_selection true` failed with an

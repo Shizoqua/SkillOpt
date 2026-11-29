@@ -18,6 +18,7 @@ across a task's multiple test cases, not here.
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import re
 
@@ -46,9 +47,12 @@ def _transform_value(v):
         return round(_datetime_to_float(v), 0)
     if isinstance(v, str):
         try:
-            return round(float(v), 2)
+            number = float(v)
         except ValueError:
             return v
+        # "nan" parses as a float that is not equal to itself, so two identical
+        # "nan" text cells never matched. Non-finite text stays as text.
+        return round(number, 2) if math.isfinite(number) else v
     return v
 
 
