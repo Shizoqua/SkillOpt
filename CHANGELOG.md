@@ -154,6 +154,9 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- The SDK chat path now raises when the final result message reports
+  an error (for example an API 529 overload), instead of returning the error text
+  as a successful reply. The existing chat retry and fallback handling applies.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.

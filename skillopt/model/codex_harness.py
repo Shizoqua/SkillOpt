@@ -1140,6 +1140,12 @@ def _run_claude_code_sdk_chat_exec(
                 await client.query(prompt)
                 messages = [msg async for msg in client.receive_response()]
         last = messages[-1] if messages else None
+        if last is not None and bool(getattr(last, "is_error", False)):
+            # An API failure (for example a 529 overload) arrives as an error
+            # result, not as a reply. Raise so the caller can retry or fail
+            # instead of optimizing against the error text.
+            detail = str(getattr(last, "result", "") or "").strip()
+            raise RuntimeError(f"SDK chat call failed: {detail or 'error result'}")
         if schema is not None:
             payload = _extract_claude_structured_output(messages)
             text = _json_dumps(payload) if isinstance(payload, dict) else ""
