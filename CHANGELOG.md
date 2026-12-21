@@ -154,6 +154,10 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- The Claude CLI backend's structured chat path now parses a result that the CLI
+  returns as a JSON object string, so its `content` and `tool_calls` are kept.
+  Before, the JSON text was returned as plain content and the tool calls were
+  dropped. Plain-text replies are unchanged.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.

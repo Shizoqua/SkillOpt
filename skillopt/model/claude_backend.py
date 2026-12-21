@@ -295,6 +295,15 @@ def _run_claude_print(*, system: str, prompt: str, model: str, tools: list[dict[
 
 
 def _compat_message_from_payload(payload: Any) -> CompatAssistantMessage:
+    if isinstance(payload, str):
+        # The CLI can return the structured reply as JSON text in the result
+        # field. Parse it when it is a JSON object; plain text stays as content.
+        try:
+            parsed = json.loads(payload)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict):
+            payload = parsed
     if not isinstance(payload, dict):
         return CompatAssistantMessage(content=str(payload or ""), tool_calls=[])
     content = str(payload.get("content", "") or "")
