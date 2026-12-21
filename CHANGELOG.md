@@ -154,6 +154,10 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- The `claude_code_exec` optimizer chat call now reports token usage summed
+  over every billed attempt. Empty-response retries and the CLI fallback after an
+  empty SDK reply previously dropped the usage of all but the last call, so run
+  token totals undercounted.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.

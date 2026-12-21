@@ -1245,7 +1245,9 @@ def run_claude_code_chat(
     mode = _sdk_mode(config.get("use_sdk"))
     retries = int(config.get("empty_response_retries", 0) or 0)
     last_text = ""
-    last_usage: dict[str, int] = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    # Every attempt that returned usage was billed, so the usage for the call is
+    # the sum over all attempts, not just the last one.
+    total_usage: dict[str, int] = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
     for _attempt in range(retries + 1):
         if mode != "cli":
@@ -1259,9 +1261,9 @@ def run_claude_code_chat(
                     effort=effort,
                 )
                 last_text = text
-                last_usage = usage_info
+                total_usage = _add_chat_usage(total_usage, usage_info)
                 if text.strip():
-                    return text, usage_info
+                    return text, total_usage
             except (ImportError, ModuleNotFoundError):
                 if mode == "sdk":
                     raise
@@ -1278,11 +1280,24 @@ def run_claude_code_chat(
                 effort=effort,
             )
             last_text = text
-            last_usage = usage_info
+            total_usage = _add_chat_usage(total_usage, usage_info)
             if text.strip():
-                return text, usage_info
+                return text, total_usage
 
-    return last_text, last_usage
+    return last_text, total_usage
+
+
+def _add_chat_usage(total: dict[str, int], usage: dict[str, int]) -> dict[str, int]:
+    """Return ``total`` plus ``usage`` in the shared usage shape."""
+    prompt_tokens = int(total.get("prompt_tokens", 0) or 0) + int(usage.get("prompt_tokens", 0) or 0)
+    completion_tokens = int(total.get("completion_tokens", 0) or 0) + int(
+        usage.get("completion_tokens", 0) or 0
+    )
+    return {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": int(total.get("total_tokens", 0) or 0) + int(usage.get("total_tokens", 0) or 0),
+    }
 
 
 def _run_codex_sdk_exec(
