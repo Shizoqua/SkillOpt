@@ -22,6 +22,7 @@ from urllib.request import pathname2url
 
 from skillopt_sleep.harvest import (
     _detect_feedback,
+    _ended_before,
     _is_agent_session,
     _is_headless_replay,
     _is_meta_prompt,
@@ -134,20 +135,9 @@ def harvest_copilot_cli(
         return []
     try:
         con.row_factory = sqlite3.Row
-        params: list[Any] = []
-        where = ""
-        if since_iso:
-            # since_iso is a cutoff on when a session *ended*, matching the
-            # other harvesters; filter on updated_at so a long-lived session
-            # that started earlier but ended after the cutoff is still kept.
-            # Timestamps mix "YYYY-MM-DD HH:MM:SS" and ISO-8601 text, which only
-            # compare safely at day granularity.
-            where = "WHERE substr(updated_at, 1, 10) >= substr(?, 1, 10)"
-            params.append(since_iso)
         rows = con.execute(
             "SELECT id, cwd, repository, branch, created_at, updated_at "
-            f"FROM sessions {where} ORDER BY updated_at DESC",
-            params,
+            "FROM sessions ORDER BY updated_at DESC",
         ).fetchall()
 
         digests: List[SessionDigest] = []
@@ -155,6 +145,12 @@ def harvest_copilot_cli(
             # A session without a stable cwd cannot be scoped (_project_matches
             # needs an abspath) and would collide with others when mine.py
             # hashes project+intent, so skip it -- as harvest_copilot() does.
+            # since_iso is a cutoff on when a session *ended*, matching the
+            # other harvesters. Compare the instant per row: a day-level SQL
+            # prefilter would keep sessions that ended earlier on the cutoff's
+            # calendar day.
+            if since_iso and _ended_before(_norm_ts(row["updated_at"]), since_iso):
+                continue
             project = row["cwd"]
             if not project:
                 continue

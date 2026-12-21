@@ -154,6 +154,9 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- The Copilot CLI harvester's `since_iso` cutoff now compares each session's end
+  instant rather than only its calendar day, so sessions that ended before the
+  cutoff on the same day are no longer re-harvested on every run.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.
