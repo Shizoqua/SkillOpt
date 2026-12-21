@@ -154,6 +154,11 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- Autonomous learning-rate decisions no longer truncate a fractional value
+  into the update budget. A non-integral `learning_rate` such as `0.5`, `2.5`
+  or `1e-05` used to become `0`, `2` or `1` and was recorded as an ordinary
+  decision. It now takes the existing fallback path (`fallback=True`), the same
+  as an unparsable value. Integer-valued floats and plain integers are unchanged.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.

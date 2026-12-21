@@ -16,8 +16,10 @@ def _coerce_nonnegative_int(value: Any) -> int | None:
         return None
     if isinstance(value, int):
         return max(0, value)
-    if isinstance(value, float) and value.is_integer():
-        return max(0, int(value))
+    if isinstance(value, float):
+        # A fractional value is invalid here: the string fallback below would
+        # truncate it (0.5 -> 0, 2.5 -> 2), so let the caller's fallback handle it.
+        return max(0, int(value)) if value.is_integer() else None
     text = str(value or "").strip()
     if not text:
         return None
