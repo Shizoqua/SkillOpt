@@ -24,7 +24,7 @@ import json
 import sys
 from typing import Dict, List, Optional
 
-from skillopt_sleep.backend import build_backend, get_backend
+from skillopt_sleep.backend import DualBackend, build_backend, get_backend
 from skillopt_sleep.consolidate import consolidate, select_gate_score
 from skillopt_sleep.experiments.gbrain_bench import (
     available_seeds,
@@ -41,6 +41,28 @@ def _score(backend, tasks, skill, memory, split="test", metric="mixed", w=0.5):
     pairs = replay_batch(backend, sub, skill, memory)
     h, s = aggregate_scores(pairs)
     return h, s, select_gate_score(h, s, metric, w)
+
+
+def _summary_models(backend, *, model: str, optimizer_model: str, target_model: str) -> dict:
+    """Name the models that produced the run, for the result summary.
+
+    An explicit role model wins, then the model --model set, then the backend's
+    own ``model`` attribute, and ``(default)`` only when none of these is set.
+    A dual backend reports the target (attempt) and optimizer (reflect/judge)
+    models separately.
+    """
+    if isinstance(backend, DualBackend):
+        target_be, optimizer_be = backend.target, backend.optimizer
+    else:
+        target_be = optimizer_be = backend
+
+    def _resolve(explicit: str, be) -> str:
+        return explicit or model or getattr(be, "model", "") or "(default)"
+
+    return {
+        "optimizer_model": _resolve(optimizer_model, optimizer_be),
+        "target_model": _resolve(target_model, target_be),
+    }
 
 
 def run_seed(backend, seed: str, skill: str, tasks: List, *,
@@ -192,6 +214,9 @@ def main(argv=None) -> int:
         "benchmark": "gbrain-evals/skillopt-v1",
         "backend": backend.name,
         "model": args.model or "(default)",
+        **_summary_models(backend, model=args.model,
+                          optimizer_model=args.optimizer_model,
+                          target_model=args.target_model),
         "n_seeds": len(results),
         "n_improved": n_improved,
         "tokens_used": backend.tokens_used(),

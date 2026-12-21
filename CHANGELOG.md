@@ -154,6 +154,11 @@ All notable changes to SkillOpt are documented here. This project adheres to
   value is rejected with a clear error.
 
 ### Fixed
+- The gbrain-evals run summary records the models that produced the run. A run
+  with `--optimizer-model` and `--target-model` (or a role model overriding
+  `--model`) reported `"(default)"` because the summary only read `--model`.
+  The summary now adds `optimizer_model` and `target_model` with the resolved
+  names; the existing `model` key is unchanged.
 - Replaying a reviewed tasks file with `skillopt-sleep run --tasks-file` now
   preserves the transcript harvest cursor so the next harvest can still read
   sessions that arrived before the replay.
